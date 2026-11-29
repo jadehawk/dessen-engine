@@ -77,6 +77,31 @@ class HistoryFixtureServices : public dessen::DesktopServices {
     return -1;
   }
   int netStart(const char* head, const uint8_t* body, uint32_t n, uint8_t* resp, uint32_t cap) override {
+    // Optional configured-account fixture. No network or actual account secrets.
+    const std::string_view request(head);
+    if (request.substr(0, 11) == "GET kosync:") {
+      if (!getenv("DESSEN_TEST_KOSYNC") || n != 0) return DSN_ERR_UNAVAILABLE;
+      if (request == "GET kosync:account") {
+        if (cap < 8) return DSN_ERR_TOO_BIG;
+        return fsRead("/.crosspoint/test-kosync-account.bin", resp, 8);
+      }
+      if (request == "GET kosync:server") {
+        uint8_t scope[8];
+        if (fsRead("/.crosspoint/test-kosync-account.bin", scope, 8) != 8) return DSN_ERR_UNAVAILABLE;
+        const int size = fsRead("/.crosspoint/test-kosync-server.txt", resp, cap);
+        if (size >= 0) return size;
+        constexpr char server[] = "https://configured.test";
+        if (cap < sizeof(server) - 1) return DSN_ERR_TOO_BIG;
+        memcpy(resp, server, sizeof(server) - 1);
+        return sizeof(server) - 1;
+      }
+      if (request != "GET kosync:/api/v1/stats/overview?tz=0&days=365") return DSN_ERR_DENIED;
+      uint8_t scope[8];
+      if (fsRead("/.crosspoint/test-kosync-account.bin", scope, 8) != 8) return DSN_ERR_UNAVAILABLE;
+      if (getenv("DESSEN_TEST_KOSYNC_RETRY") && configuredRequests++ == 0) return DSN_ERR_IO;
+      printf("configured-sync request verified\n");
+      return DesktopServices::netStart("GET https://configured.test/api/v1/stats/overview?tz=0&days=365", nullptr, 0, resp, cap);
+    }
     // Offline fixture responses are numbered per invocation; capture only
     // payloads, never request headers or credentials.
     if (getenv("DESSEN_TEST_HISTORY_UPLOAD") && std::string_view(head).substr(0,4) == "PUT ") {
@@ -100,6 +125,7 @@ class HistoryFixtureServices : public dessen::DesktopServices {
   bool prefix = false;
   unsigned starts = 0;
   unsigned requests = 0;
+  unsigned configuredRequests = 0;
 };
 
 int main(int argc, char** argv) {
@@ -186,12 +212,17 @@ int main(int argc, char** argv) {
     input.focusNext = c == 'd';
     // Fixture-only tap controls: t targets the Reading Statistics sync button
     // on the default landscape screen; x is outside its hit area.
-    if (c == 't' || c == 'T' || c == 'x' || c == 'm' || c == 'Y' || c == 'N') {
+    if (c == 't' || c == 'T' || c == 'x' || c == 'm' || c == 'Y' || c == 'N' || c == 'J' || c == 'K') {
       input.touchReleased = true;
-      input.touchX = c == 'Y' ? screen.width / 4 : c == 'N' ? screen.width * 3 / 4 : screen.width / 2;
-      input.touchY = c == 'Y' || c == 'N' ? screen.height / 2 + 45
+      input.touchX = (c == 'Y' || c == 'J') ? screen.width / 4 : (c == 'N' || c == 'K') ? screen.width * 3 / 4 : screen.width / 2;
+      input.touchY = c == 'J' || c == 'K' ? screen.height / 2 + 105 : c == 'Y' || c == 'N' ? screen.height / 2 + 45
                    : c == 'm' ? 85 : c == 't' ? screen.height - 70
                    : c == 'T' ? screen.height - 105 : 180;
+    }
+    if (c == 'S' && getenv("DESSEN_TEST_SETTINGS_TAP_Y")) {
+      input.touchReleased = true;
+      input.touchX = screen.width / 2;
+      input.touchY = atoi(getenv("DESSEN_TEST_SETTINGS_TAP_Y"));
     }
     if (c == 'z') gesture = dessen::FreeInkHost::WakeTick;
     if (c == 'L' || c == 'l' || c == 'R' || c == 'r') {

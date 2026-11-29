@@ -148,7 +148,7 @@ def rust_module(calls):
         body = (f"unsafe {{ {call} as u32 }}" if c["ret"] == "u32"
                 else f"unsafe {{ {call} }}" if c["ret"] == "i32" else f"unsafe {{ {call}; }}")
         out += f"#[inline]\npub fn dsn_{c['name']}({', '.join(sig)}){rtype} {{ {body} }}\n"
-    return out
+    return out + '\n// Optional configured-account service, carried by the existing network ABI.\n// Returns eight opaque account bytes or a negative error, without networking.\n#[inline]\npub fn dsn_kosync_account(out: &mut [u8]) -> i32 { dsn_net_request(b"GET kosync:account", b"", out) }\n'
 
 
 def zig_module(calls):
@@ -191,7 +191,7 @@ def zig_module(calls):
         body = (f"return @as(u32, @bitCast({call}));" if c["ret"] == "u32"
                 else f"return {call};" if c["ret"] == "i32" else f"_ = {call};")
         out += f"pub fn {c['name']}({', '.join(sig)}) {rtype} {{ {body} }}\n"
-    return out
+    return out + '\n// Optional configured-account service. Eight opaque account bytes, no network.\npub fn kosync_account(out: []u8) i32 { return net_request("GET kosync:account", "", out); }\n'
 
 
 def dispatch(calls):

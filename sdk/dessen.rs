@@ -295,3 +295,8 @@ pub fn dsn_reading_stats_read(kind: u32, first: u32, data: &mut [u8]) -> i32 { u
 pub fn dsn_screenshot(path: &[u8]) -> i32 { unsafe { dsn_call2(DSN_SYS_SCREENSHOT, path.as_ptr() as usize, path.len()) } }
 #[inline]
 pub fn dsn_fs_rename(source: &[u8], dest: &[u8]) -> i32 { unsafe { dsn_call4(DSN_SYS_FS_RENAME, source.as_ptr() as usize, source.len(), dest.as_ptr() as usize, dest.len()) } }
+
+// Optional configured-account service, carried by the existing network ABI.
+// Returns eight opaque account bytes or a negative error, without networking.
+#[inline]
+pub fn dsn_kosync_account(out: &mut [u8]) -> i32 { dsn_net_request(b"GET kosync:account", b"", out) }

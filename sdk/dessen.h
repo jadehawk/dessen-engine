@@ -8,6 +8,12 @@
 static inline int dsn_screen_width(void) { return (int)(dsn_screen() >> 16); }
 static inline int dsn_screen_height(void) { return (int)(dsn_screen() & 0xffff); }
 
+// Optional configured-account service. Eight opaque account bytes, no network.
+static inline int dsn_kosync_account(void *out, int cap) {
+  static const char request[] = "GET kosync:account";
+  return dsn_net_request(request, sizeof(request) - 1, 0, 0, out, cap);
+}
+
 // One line of text in the small font, from (x, y) to the right screen edge.
 static inline void dsn_text(int x, int y, const char *s) {
   int len = 0;

@@ -340,6 +340,12 @@ The `vars` object carries the event's fields (`book`, `percent`, `title`, …).
 Events route to `app-events.jsonl`, never the network outbox, so the firmware's
 own event delivery never touches or deletes your queue.
 
+## Configured KOSync account (optional host capability)
+
+An installed app may declare `optional_permissions.kosync_read: true`. Call `dsn_kosync_account` (or `net_request` with the exact request `GET kosync:account` and empty body) to obtain eight opaque, app-scoped account bytes without Wi-Fi. A negative result means the host, grant or configured account is unavailable. These bytes identify cached data and are not authentication credentials. The optional local request `GET kosync:server` returns the configured base URL (UTF-8 bytes, no terminator), or a negative error. No username, password or custom headers are returned.
+
+With Wi-Fi connected, `net_request` accepts `GET kosync:/api/v1/stats/overview?tz=0&days=365` with an empty body and no additional headers. The host resolves the configured HTTP or HTTPS server and applies its existing KOSync authentication and transport policy, including configured proxy headers. TLS peer verification depends on the host; Razor-Crest currently inherits native KOSync's unverified TLS policy. Normal response framing applies. Initial read routes are overview, summary and per-document statistics, with numeric `tz` and `days` query parameters. Mutations, arbitrary URLs, redirects, guest headers and request bodies are rejected. Older hosts return an error. No new syscall number is allocated.
+
 ## Getting it onto a device
 
 ```sh
