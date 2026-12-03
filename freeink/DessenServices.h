@@ -99,12 +99,14 @@ class Services {
   // kPending, then poll() reports 0 (connected) or a DSN_ERR_*. A no-op that
   // returns 0 immediately when already connected.
   virtual int wifiConnectStart() { return -4; }
+  virtual int wifiConnectInteractiveStart() { return -4; }
 
   // ---- async: Start returns a final code, or kPending (then poll() each tick).
   //            The out buffer passed to Start is filled by the service. ----
   // keygen fills both buffers; its final code packs pubLen << 16 | privLen.
   virtual int keygenStart(uint32_t, uint8_t*, uint32_t, uint8_t*, uint32_t) { return -4; }
   virtual int netStart(const char*, const uint8_t*, uint32_t, uint8_t*, uint32_t) { return -4; }
+  virtual int netBatchStart(const uint8_t*, uint32_t, const uint8_t*, uint32_t, uint8_t*, uint32_t) { return -4; }
   virtual int fetchStart(const char*, const char*) { return -4; }
   virtual int textInputStart(const char*, char*, uint32_t) { return -4; }
   // Poll the single outstanding async op. Returns kPending or a final code; on a

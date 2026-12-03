@@ -378,6 +378,25 @@ case 57: { // fetch_to_sd
   a[0] = result;
   break;
 }
+case 58: { // net_batch
+  const uint32_t plan_len = a[1];
+  const uint8_t* plan = static_cast<const uint8_t*>(dvm_ptr(vm, a[0], plan_len));
+  (void)plan_len;
+  if (!plan) { a[0] = static_cast<uint32_t>(-1); break; }
+  const uint32_t body_len = a[3];
+  const uint8_t* body = static_cast<const uint8_t*>(dvm_ptr(vm, a[2], body_len));
+  (void)body_len;
+  if (!body) { a[0] = static_cast<uint32_t>(-1); break; }
+  const uint32_t responses_len = a[5];
+  uint8_t* responses = static_cast<uint8_t*>(dvm_ptr(vm, a[4], responses_len));
+  (void)responses_len;
+  const uint32_t responses_addr = a[4]; (void)responses_addr;
+  if (!responses) { a[0] = static_cast<uint32_t>(-1); break; }
+  uint32_t result = 0;
+  return self.beginNetBatch(plan, plan_len, body, body_len, responses, responses_len);
+  a[0] = result;
+  break;
+}
 case 64: { // hash
   const uint32_t algo = static_cast<uint8_t>(a[0] >> 0); (void)algo;
   const uint32_t data_len = a[2];
@@ -623,6 +642,12 @@ case 101: { // open_home
 case 103: { // wifi_connect
   uint32_t result = 0;
   return self.beginWifi();
+  a[0] = result;
+  break;
+}
+case 112: { // wifi_connect_interactive
+  uint32_t result = 0;
+  return self.beginWifi(true);
   a[0] = result;
   break;
 }

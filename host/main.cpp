@@ -53,7 +53,10 @@ class HistoryFixtureServices : public dessen::DesktopServices {
   int readingStatsRead(uint32_t kind, uint32_t first, uint8_t* out, uint32_t cap) override {
     if (!getenv("DESSEN_TEST_NATIVE_STATS")) return -4;
     if (kind == 0) return 1;
+    if (kind == DSN_STATS_IMPORT_UI && first == 0 && cap == 0)
+      return getenv("DESSEN_TEST_HISTORY_IMPORT") ? 1 : 0;
     if (kind == 7 && first == 2) return getenv("DESSEN_TEST_HISTORY_UPLOAD") ? 1 : -4;
+    if (kind == 7 && first == 3) return getenv("DESSEN_TEST_FOREIGN_CARD") ? 1 : 0;
     if (kind == 4) { ready = false; return 0; }
     if (!ready) return -1;
     if (kind == 1) return fsRead("/.crosspoint/test-native-summary.bin",out,cap);
@@ -68,15 +71,37 @@ class HistoryFixtureServices : public dessen::DesktopServices {
     if (kind == 5) return fsReadAt("/.crosspoint/test-native-books.bin",first*100,out,cap);
     if (getenv("DESSEN_TEST_HISTORY_UPLOAD")) {
       if (kind == 6) return fsRead("/.crosspoint/test-native-turns.bin",out,cap);
-      if (kind == 7 && first == 0) {
+      if (kind == 7 && (first == 0 || first == 4)) {
         if (const auto* fail = getenv("DESSEN_TEST_HISTORY_SOURCE_ERROR")) return atoi(fail);
-        return fsRead(prefix ? "/.crosspoint/test-native-source-prefix.bin" : "/.crosspoint/test-native-source.bin",out,cap);
+        const int result=fsRead(prefix ? "/.crosspoint/test-native-source-prefix.bin" : "/.crosspoint/test-native-source.bin",out,cap);
+        if (result==40 && getenv("DESSEN_TEST_FOREIGN_CARD") && !transferred) {
+          if (first==0) return DSN_ERR_DENIED;
+          out[4]|=2;
+        }
+        return result;
+      }
+      if (kind==7 && first==5 && cap>=23 && getenv("DESSEN_TEST_FOREIGN_CARD") && !transferred) {
+        memcpy(out,"crosspoint-b0b1b2b3b4b5",23);return 23;
+      }
+      if (kind==7 && first==6 && !cap && getenv("DESSEN_TEST_FOREIGN_CARD") && !transferred) {
+        puts("native-history-transfer");
+        transferred=true;ready=false;return 0;
       }
       if (kind == 8) return fsReadAt("/.crosspoint/test-native-offsets.bin",first*20,out,cap);
     }
     return -1;
   }
+  int netBatchStart(const uint8_t* plan, uint32_t planLen, const uint8_t* body, uint32_t bodyLen,
+                    uint8_t* responses, uint32_t responseCap) override {
+    if (getenv("DESSEN_TEST_NO_BATCH")) return DSN_ERR_UNAVAILABLE;
+    if (planLen) printf("network-batch begin\n");
+    const int result = DesktopServices::netBatchStart(plan, planLen, body, bodyLen, responses, responseCap);
+    if (planLen) printf("network-batch end\n");
+    return result;
+  }
   int netStart(const char* head, const uint8_t* body, uint32_t n, uint8_t* resp, uint32_t cap) override {
+    if (std::string_view(head).substr(0, 52) == "GET https://sync.techy-notes.com/api/device/calendar")
+      printf("calendar-request\n");
     // Optional configured-account fixture. No network or actual account secrets.
     const std::string_view request(head);
     if (request.substr(0, 11) == "GET kosync:") {
@@ -108,10 +133,14 @@ class HistoryFixtureServices : public dessen::DesktopServices {
       printf("history-request %.*s\n", static_cast<int>(n), reinterpret_cast<const char*>(body));
       if (cap < 4) return -1;
       char path[80];
-      snprintf(path,sizeof(path),"/.crosspoint/test-upload-ack-%u.json",requests++);
+      const auto index = requests++;
+      snprintf(path,sizeof(path),"/.crosspoint/test-upload-ack-%u.json",index);
       const int got = fsRead(path,resp+4,cap-4);
       if (got < 0) return got;
       const auto* status = getenv("DESSEN_TEST_HISTORY_HTTP_STATUS");
+      char statusFile[8]{};
+      snprintf(path,sizeof(path),"/.crosspoint/test-upload-ack-%u.status",index);
+      if (!status && fsRead(path,reinterpret_cast<uint8_t*>(statusFile),sizeof(statusFile)-1)>0) status=statusFile;
       const int code = status ? atoi(status) : 200;
       resp[0]=static_cast<uint8_t>(code >> 8); resp[1]=static_cast<uint8_t>(code); resp[2]=resp[3]=0;
       ready=false;
@@ -123,6 +152,7 @@ class HistoryFixtureServices : public dessen::DesktopServices {
  private:
   bool ready = false;
   bool prefix = false;
+  bool transferred = false;
   unsigned starts = 0;
   unsigned requests = 0;
   unsigned configuredRequests = 0;
@@ -157,6 +187,8 @@ int main(int argc, char** argv) {
 
   TraceTarget target;
   target.echo = true;
+  target.layoutTrace = getenv("DESSEN_TEST_LAYOUT") != nullptr;
+  target.largeMetrics = getenv("DESSEN_TEST_LARGE_FONT") != nullptr;
   freeink::ui::DeviceContext screen;
   screen.width = 800, screen.height = 480;
   if (getenv("DESSEN_TEST_PORTRAIT")) { screen.width = 480; screen.height = 800; }
@@ -245,6 +277,11 @@ int main(int argc, char** argv) {
     const bool mem_fault = host.vm().fault_addr != host.vm().pc;
     fprintf(stderr, "FAULT at 0x%08x (pc 0x%08x)\n", host.vm().fault_addr, host.vm().pc);
     return mem_fault ? 101 : 102;
+  }
+  if (host.state() == dessen::State::Exited && host.exitCode() == DSN_STATS_IMPORT_EXIT &&
+      getenv("DESSEN_TEST_HISTORY_IMPORT")) {
+    printf("native-history-import-ui\n");
+    return 0;
   }
   if (host.state() == dessen::State::Exited && host.exitCode() != 0) {
     fprintf(stderr, "GUEST EXIT %d\n", host.exitCode());

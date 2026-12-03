@@ -29,11 +29,13 @@ struct TraceTarget final : freeink::ui::DrawTarget {
   bool x3Metrics = false;
   bool narrowMetrics = false;
   bool wrapMetrics = false;
+  bool layoutTrace = false;
+  bool largeMetrics = false;
   freeink::ui::Size measureText(freeink::ui::FontId font, const char* text, freeink::ui::TextStyle) const override {
-    const int charWidth = narrowMetrics ? (font == 0 && !wrapMetrics ? 10 : 15) : (x3Metrics ? lineHeight(font) / 2 : 8);
+    const int charWidth = largeMetrics ? 16 : narrowMetrics ? (font == 0 && !wrapMetrics ? 10 : 15) : (x3Metrics ? lineHeight(font) / 2 : 8);
     return freeink::ui::Size{static_cast<int16_t>(charWidth * strlen(text)), lineHeight(font)};
   }
-  int16_t lineHeight(freeink::ui::FontId font) const override { return narrowMetrics ? (font >= 5 ? 27 : 22) : x3Metrics ? (font >= 6 ? 27 : font >= 4 ? 22 : 18) : 16; }
+  int16_t lineHeight(freeink::ui::FontId font) const override { return largeMetrics ? (font >= 5 ? 34 : 30) : narrowMetrics ? (font >= 5 ? 27 : 22) : x3Metrics ? (font >= 6 ? 27 : font >= 4 ? 22 : 18) : 16; }
   Rect clip_{0, 0, 32767, 32767};
   Rect clipRect() const override { return clip_; }
   bool setClipRect(Rect r) override { clip_ = r; add("clip " + at(r)); return true; }
@@ -53,6 +55,19 @@ struct TraceTarget final : freeink::ui::DrawTarget {
         if (run.y + lineHeight(style.font) > r.y + r.height) joined += " [overflow]";
       });
       printf("metric-fit %s %s %d %d %d %d\n", joined == text ? "ok" : "FAIL", text, r.x, r.y, r.width, r.height);
+    }
+    if (layoutTrace) {
+      std::string joined;
+      int bottom = r.y;
+      freeink::ui::layoutText(*this,r,text,style,[&](const char* line,Rect run){
+        if (!joined.empty()) joined += ' ';
+        joined += line;
+        bottom = run.y + lineHeight(style.font);
+      });
+      std::string original(text);
+      for (char& c : original) if (c == '\n') c = ' ';
+      printf("layout %d,%d %dx%d bottom=%d %s %s\n", r.x,r.y,r.width,r.height,bottom,
+             joined == original && bottom <= r.y+r.height ? "fit" : "CLIPPED",joined.c_str());
     }
     if (style.font >= 4 && style.font <= 7)
       fixedFontsSeen |= 1u << (style.font - 4);

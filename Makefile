@@ -30,7 +30,7 @@ endif
 
 GEN = sdk/dessen_sysnums.h sdk/dessen_calls.h freeink/dessen_dispatch.inc
 HOSTFLAGS = -std=c++17 -O2 -Wall -Wextra -Ivm -Isdk -Ifreeink -Ihost $(OPENSSL_CFLAGS) -I$(FREEINK_SDK)/libs/ui/FreeInkUI/include
-BINDING = sdk/dessen_abi.h freeink/DessenFreeInk.cpp freeink/DessenFreeInk.h freeink/DessenServices.h host/DesktopServices.cpp host/DesktopServices.h host/TraceTarget.h vm/dessen_vm.h $(GEN)
+BINDING = sdk/dessen_abi.h freeink/DessenFreeInk.cpp freeink/DessenFreeInk.h freeink/DessenServices.h freeink/DessenNetBatch.h host/DesktopServices.cpp host/DesktopServices.h host/TraceTarget.h vm/dessen_vm.h $(GEN)
 
 all: build/dessen build/test_freeink $(APPS:%=build/%.bin)
 

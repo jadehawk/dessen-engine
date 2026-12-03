@@ -59,10 +59,12 @@ class FreeInkHost {
   // or parks the app (returns kBusy). Not for direct use.
   int beginNet(const uint8_t* head, uint32_t headLen, const uint8_t* body, uint32_t bodyLen, uint8_t* resp,
                uint32_t respCap);
+  int beginNetBatch(const uint8_t* plan, uint32_t planLen, const uint8_t* body, uint32_t bodyLen,
+                    uint8_t* responses, uint32_t responseCap);
   int beginFetch(const uint8_t* url, uint32_t urlLen, const uint8_t* dest, uint32_t destLen);
   int beginTextInput(const char* prompt, uint8_t* out, uint32_t cap);
   int beginKeygen(uint32_t bits, uint8_t* pub, uint32_t pubCap, uint8_t* priv, uint32_t privCap);
-  int beginWifi();
+  int beginWifi(bool interactive = false);
   int beginReadingStats(const uint8_t* book, uint32_t bookLen, uint32_t anchorDay);
   int requestLaunch(int kind, const uint8_t* path, uint32_t pathLen); // open_book/settings/browser
   int requestLaunchHome(int dest);                                   // open_home

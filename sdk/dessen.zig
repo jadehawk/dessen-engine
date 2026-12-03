@@ -34,6 +34,7 @@ pub const DSN_SYS_KEYSTORE: usize = 53;
 pub const DSN_SYS_FS_READ_AT: usize = 54;
 pub const DSN_SYS_NET_REQUEST: usize = 56;
 pub const DSN_SYS_FETCH_TO_SD: usize = 57;
+pub const DSN_SYS_NET_BATCH: usize = 58;
 pub const DSN_SYS_HASH: usize = 64;
 pub const DSN_SYS_AES_CBC: usize = 65;
 pub const DSN_SYS_RSA_KEYGEN: usize = 66;
@@ -55,6 +56,7 @@ pub const DSN_SYS_RECENT_SHELF: usize = 104;
 pub const DSN_SYS_BOOK_PROGRESS: usize = 100;
 pub const DSN_SYS_OPEN_HOME: usize = 101;
 pub const DSN_SYS_WIFI_CONNECT: usize = 103;
+pub const DSN_SYS_WIFI_CONNECT_INTERACTIVE: usize = 112;
 pub const DSN_SYS_BOOK_COVER: usize = 105;
 pub const DSN_SYS_TIMER_SET: usize = 107;
 pub const DSN_SYS_QR_BITMAP: usize = 106;
@@ -173,6 +175,7 @@ pub fn keystore(path: []const u8, key: []const u8, expires: u32) i32 { return ca
 pub fn fs_read_at(path: []const u8, offset: u32, data: []u8) i32 { return call5(DSN_SYS_FS_READ_AT, @intFromPtr(path.ptr), path.len, @as(usize, offset), @intFromPtr(data.ptr), data.len); }
 pub fn net_request(head: []const u8, body: []const u8, resp: []u8) i32 { return call6(DSN_SYS_NET_REQUEST, @intFromPtr(head.ptr), head.len, @intFromPtr(body.ptr), body.len, @intFromPtr(resp.ptr), resp.len); }
 pub fn fetch_to_sd(url: []const u8, dest: []const u8) i32 { return call4(DSN_SYS_FETCH_TO_SD, @intFromPtr(url.ptr), url.len, @intFromPtr(dest.ptr), dest.len); }
+pub fn net_batch(plan: []const u8, body: []const u8, responses: []u8) i32 { return call6(DSN_SYS_NET_BATCH, @intFromPtr(plan.ptr), plan.len, @intFromPtr(body.ptr), body.len, @intFromPtr(responses.ptr), responses.len); }
 pub fn hash(algo: i32, data: []const u8, digest: []u8) i32 { return call5(DSN_SYS_HASH, @as(usize, (@as(u32, @bitCast(algo)) & 0xff)), @intFromPtr(data.ptr), data.len, @intFromPtr(digest.ptr), digest.len); }
 pub fn aes_cbc(flags: i32, keyiv: []const u8, data: []const u8, dst: []u8) i32 { return call7(DSN_SYS_AES_CBC, @as(usize, (@as(u32, @bitCast(flags)) & 0xff)), @intFromPtr(keyiv.ptr), keyiv.len, @intFromPtr(data.ptr), data.len, @intFromPtr(dst.ptr), dst.len); }
 pub fn rsa_keygen(bits: i32, pub_: []u8, priv: []u8) i32 { return call5(DSN_SYS_RSA_KEYGEN, @as(usize, (@as(u32, @bitCast(bits)) & 0xffff)), @intFromPtr(pub_.ptr), pub_.len, @intFromPtr(priv.ptr), priv.len); }
@@ -194,6 +197,7 @@ pub fn recent_shelf(first: u32, count: i32, list: []u8) i32 { return call4(DSN_S
 pub fn book_progress(path: []const u8) i32 { return call2(DSN_SYS_BOOK_PROGRESS, @intFromPtr(path.ptr), path.len); }
 pub fn open_home(dest: i32) i32 { return call1(DSN_SYS_OPEN_HOME, @as(usize, (@as(u32, @bitCast(dest)) & 0xff))); }
 pub fn wifi_connect() i32 { return call0(DSN_SYS_WIFI_CONNECT); }
+pub fn wifi_connect_interactive() i32 { return call0(DSN_SYS_WIFI_CONNECT_INTERACTIVE); }
 pub fn book_cover(path: []const u8, height: i32, pixels: []u8) i32 { return call5(DSN_SYS_BOOK_COVER, @intFromPtr(path.ptr), path.len, @as(usize, (@as(u32, @bitCast(height)) & 0xffff)), @intFromPtr(pixels.ptr), pixels.len); }
 pub fn timer_set(interval_ms: u32) i32 { return call1(DSN_SYS_TIMER_SET, @as(usize, interval_ms)); }
 pub fn qr_bitmap(link: []const u8, pixels: []u8) i32 { return call4(DSN_SYS_QR_BITMAP, @intFromPtr(link.ptr), link.len, @intFromPtr(pixels.ptr), pixels.len); }

@@ -34,6 +34,7 @@ pub const DSN_SYS_KEYSTORE: usize = 53;
 pub const DSN_SYS_FS_READ_AT: usize = 54;
 pub const DSN_SYS_NET_REQUEST: usize = 56;
 pub const DSN_SYS_FETCH_TO_SD: usize = 57;
+pub const DSN_SYS_NET_BATCH: usize = 58;
 pub const DSN_SYS_HASH: usize = 64;
 pub const DSN_SYS_AES_CBC: usize = 65;
 pub const DSN_SYS_RSA_KEYGEN: usize = 66;
@@ -55,6 +56,7 @@ pub const DSN_SYS_RECENT_SHELF: usize = 104;
 pub const DSN_SYS_BOOK_PROGRESS: usize = 100;
 pub const DSN_SYS_OPEN_HOME: usize = 101;
 pub const DSN_SYS_WIFI_CONNECT: usize = 103;
+pub const DSN_SYS_WIFI_CONNECT_INTERACTIVE: usize = 112;
 pub const DSN_SYS_BOOK_COVER: usize = 105;
 pub const DSN_SYS_TIMER_SET: usize = 107;
 pub const DSN_SYS_QR_BITMAP: usize = 106;
@@ -240,6 +242,8 @@ pub fn dsn_net_request(head: &[u8], body: &[u8], resp: &mut [u8]) -> i32 { unsaf
 #[inline]
 pub fn dsn_fetch_to_sd(url: &[u8], dest: &[u8]) -> i32 { unsafe { dsn_call4(DSN_SYS_FETCH_TO_SD, url.as_ptr() as usize, url.len(), dest.as_ptr() as usize, dest.len()) } }
 #[inline]
+pub fn dsn_net_batch(plan: &[u8], body: &[u8], responses: &mut [u8]) -> i32 { unsafe { dsn_call6(DSN_SYS_NET_BATCH, plan.as_ptr() as usize, plan.len(), body.as_ptr() as usize, body.len(), responses.as_mut_ptr() as usize, responses.len()) } }
+#[inline]
 pub fn dsn_hash(algo: i32, data: &[u8], digest: &mut [u8]) -> i32 { unsafe { dsn_call5(DSN_SYS_HASH, ((algo as u32 & 0xff)) as usize, data.as_ptr() as usize, data.len(), digest.as_mut_ptr() as usize, digest.len()) } }
 #[inline]
 pub fn dsn_aes_cbc(flags: i32, keyiv: &[u8], data: &[u8], dst: &mut [u8]) -> i32 { unsafe { dsn_call7(DSN_SYS_AES_CBC, ((flags as u32 & 0xff)) as usize, keyiv.as_ptr() as usize, keyiv.len(), data.as_ptr() as usize, data.len(), dst.as_mut_ptr() as usize, dst.len()) } }
@@ -281,6 +285,8 @@ pub fn dsn_book_progress(path: &[u8]) -> i32 { unsafe { dsn_call2(DSN_SYS_BOOK_P
 pub fn dsn_open_home(dest: i32) -> i32 { unsafe { dsn_call1(DSN_SYS_OPEN_HOME, ((dest as u32 & 0xff)) as usize) } }
 #[inline]
 pub fn dsn_wifi_connect() -> i32 { unsafe { dsn_call0(DSN_SYS_WIFI_CONNECT) } }
+#[inline]
+pub fn dsn_wifi_connect_interactive() -> i32 { unsafe { dsn_call0(DSN_SYS_WIFI_CONNECT_INTERACTIVE) } }
 #[inline]
 pub fn dsn_book_cover(path: &[u8], height: i32, pixels: &mut [u8]) -> i32 { unsafe { dsn_call5(DSN_SYS_BOOK_COVER, path.as_ptr() as usize, path.len(), ((height as u32 & 0xffff)) as usize, pixels.as_mut_ptr() as usize, pixels.len()) } }
 #[inline]

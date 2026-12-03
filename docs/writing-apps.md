@@ -181,6 +181,34 @@ Calls that can fail on bad input (`text_box`, `bitmap`) return `-1`; check it
 during development. The host silently refuses anything out of range — it never
 trusts an app value — so a bug draws nothing rather than corrupting the device.
 
+## Ordered HTTP batches (optional)
+
+Probe `dsn_net_batch` with all three buffers empty. Return 1 indicates support;
+older runtimes return an error. Use `dsn_wifi_connect` before submitting work.
+
+For explicitly user-initiated connections, `dsn_wifi_connect_interactive()` opts in to the native Wi-Fi picker if saved networks cannot connect. On low-memory CrossPoint hosts the choice is carried into the next validated network request and the guest is unloaded before the picker. A successful choice continues the original request before any HTTP transport; cancellation returns a network error. Use ordinary `dsn_wifi_connect()` for background refresh and polling. Older hosts may return unavailable or unknown-call errors; apps may fall back to ordinary connection in that case.
+The syscall takes a plan, shared body bytes, and a response buffer. On low-memory
+CrossPoint hosts the guest is suspended once, all requests run on one Wi-Fi
+connection, and the guest resumes once.
+
+The plan starts with a little-endian u32 request count (1–4). Each entry is
+four little-endian u32 fields: HTTP head length, body offset in the shared
+body buffer, body length, maximum HTTP response bytes (including the ordinary
+four-byte HTTP prefix). Exactly that many head bytes follow; there are no
+NUL terminators. Ordinary HTTP(S) heads use the same format and permissions as
+`net_request`. Plan, body and response limits are 1024, 8192 and 8192 bytes.
+
+The return value is the actual response bytes written, or a negative error
+before execution. Parse one record per entry: little-endian signed i32 body
+length followed (if nonnegative) by the ordinary big-endian HTTP status and
+header length, headers and body. Negative results have no following bytes.
+After a transport error, non-2xx HTTP status or cancellation, remaining requests
+are not sent (DSN_BATCH_SKIPPED). If a request's full declared response would
+not fit, it is not sent (DSN_BATCH_NO_SPACE). Prior results remain intact.
+Do not automatically replay a mutation; validate each receipt and advance any
+persistent checkpoint only after the app has verified it. The host stages
+input before writing output, permitting deliberate buffer reuse.
+
 ## Native reading history
 
 Optional local reading-history service. Detect it with

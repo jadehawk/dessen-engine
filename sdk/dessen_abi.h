@@ -99,6 +99,14 @@ typedef struct {
 #define DSN_ERR_UNAVAILABLE (-4)  // host has no such service / board lacks the part
 #define DSN_ERR_DENIED      (-5)  // refused by host policy
 
+// net_batch: bounded ordered HTTP requests. See docs/writing-apps.md.
+#define DSN_BATCH_MAX_REQUESTS 4
+#define DSN_BATCH_MAX_PLAN 1024
+#define DSN_BATCH_MAX_BODY 8192
+#define DSN_BATCH_MAX_RESPONSE 8192
+#define DSN_BATCH_SKIPPED (-6)  // prior failure or cancellation; not sent
+#define DSN_BATCH_NO_SPACE (-7) // full declared response would not fit; not sent
+
 // hash() / rsa_sign() algorithm
 #define DSN_HASH_SHA1   1
 #define DSN_HASH_SHA256 2
@@ -128,6 +136,11 @@ typedef struct {
 #define DSN_STATS_RELEASE 4
 #define DSN_STATS_BOOK_INFO 5
 #define DSN_STATS_VERSION 1
+#define DSN_STATS_MIGRATION_REQUIRED (-8) // native history cutover blocked; legacy data retained
+// Read kind 10, first=0, empty buffer probes the native confirmed import UI.
+// An authorized app exiting with this code asks the firmware to open it.
+#define DSN_STATS_IMPORT_UI 10
+#define DSN_STATS_IMPORT_EXIT 73
 #define DSN_STATS_SUMMARY_BYTES 192
 #define DSN_STATS_DAY_BYTES 16
 #define DSN_STATS_BOOK_BYTES 16

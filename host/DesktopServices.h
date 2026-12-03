@@ -55,8 +55,11 @@ class DesktopServices : public Services {
   int haptic(int ms, int intensity) override;
   int accel(uint8_t* out) override;
   int wifiConnectStart() override;
+  int wifiConnectInteractiveStart() override;
   // async — desktop completes them synchronously, so poll() is never reached
   int netStart(const char* head, const uint8_t* body, uint32_t bn, uint8_t* resp, uint32_t cap) override;
+  int netBatchStart(const uint8_t* plan, uint32_t planLen, const uint8_t* body, uint32_t bodyLen,
+                    uint8_t* responses, uint32_t responseCap) override;
   int fetchStart(const char* url, const char* dest) override;
   int textInputStart(const char* prompt, char* out, uint32_t cap) override;
   int keygenStart(uint32_t bits, uint8_t* pub, uint32_t pubCap, uint8_t* priv, uint32_t privCap) override;

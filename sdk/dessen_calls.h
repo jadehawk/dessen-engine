@@ -105,6 +105,7 @@ static inline int dsn_keystore(const void *path, int path_len, const void *key, 
 static inline int dsn_fs_read_at(const void *path, int path_len, unsigned offset, void *data, int data_len) { return (int)dsn_call5(DSN_SYS_FS_READ_AT, (long)path, path_len, (long)offset, (long)data, data_len); }
 static inline int dsn_net_request(const void *head, int head_len, const void *body, int body_len, void *resp, int resp_len) { return (int)dsn_call6(DSN_SYS_NET_REQUEST, (long)head, head_len, (long)body, body_len, (long)resp, resp_len); }
 static inline int dsn_fetch_to_sd(const void *url, int url_len, const void *dest, int dest_len) { return (int)dsn_call4(DSN_SYS_FETCH_TO_SD, (long)url, url_len, (long)dest, dest_len); }
+static inline int dsn_net_batch(const void *plan, int plan_len, const void *body, int body_len, void *responses, int responses_len) { return (int)dsn_call6(DSN_SYS_NET_BATCH, (long)plan, plan_len, (long)body, body_len, (long)responses, responses_len); }
 static inline int dsn_hash(int algo, const void *data, int data_len, void *digest, int digest_len) { return (int)dsn_call5(DSN_SYS_HASH, (long)(((unsigned)algo & 0xff)), (long)data, data_len, (long)digest, digest_len); }
 static inline int dsn_aes_cbc(int flags, const void *keyiv, int keyiv_len, const void *data, int data_len, void *dst, int dst_len) { return (int)dsn_call7(DSN_SYS_AES_CBC, (long)(((unsigned)flags & 0xff)), (long)keyiv, keyiv_len, (long)data, data_len, (long)dst, dst_len); }
 static inline int dsn_rsa_keygen(int bits, void *pub, int pub_len, void *priv, int priv_len) { return (int)dsn_call5(DSN_SYS_RSA_KEYGEN, (long)(((unsigned)bits & 0xffff)), (long)pub, pub_len, (long)priv, priv_len); }
@@ -126,6 +127,7 @@ static inline int dsn_recent_shelf(unsigned first, int count, void *list, int li
 static inline int dsn_book_progress(const void *path, int path_len) { return (int)dsn_call2(DSN_SYS_BOOK_PROGRESS, (long)path, path_len); }
 static inline int dsn_open_home(int dest) { return (int)dsn_call1(DSN_SYS_OPEN_HOME, (long)(((unsigned)dest & 0xff))); }
 static inline int dsn_wifi_connect(void) { return (int)dsn_call0(DSN_SYS_WIFI_CONNECT); }
+static inline int dsn_wifi_connect_interactive(void) { return (int)dsn_call0(DSN_SYS_WIFI_CONNECT_INTERACTIVE); }
 static inline int dsn_book_cover(const void *path, int path_len, int height, void *pixels, int pixels_len) { return (int)dsn_call5(DSN_SYS_BOOK_COVER, (long)path, path_len, (long)(((unsigned)height & 0xffff)), (long)pixels, pixels_len); }
 static inline int dsn_timer_set(unsigned interval_ms) { return (int)dsn_call1(DSN_SYS_TIMER_SET, (long)interval_ms); }
 static inline int dsn_qr_bitmap(const void *link, int link_len, void *pixels, int pixels_len) { return (int)dsn_call4(DSN_SYS_QR_BITMAP, (long)link, link_len, (long)pixels, pixels_len); }

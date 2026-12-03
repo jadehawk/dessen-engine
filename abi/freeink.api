@@ -74,6 +74,7 @@
 # --- network (56-63), async ---
 56 net_request(buf head, buf body, out resp) -> i32 : return self.beginNet(head, head_len, body, body_len, resp, resp_len);
 57 fetch_to_sd(buf url, buf dest) -> i32            : return self.beginFetch(url, url_len, dest, dest_len);
+58 net_batch(buf plan, buf body, out responses) -> i32 : return self.beginNetBatch(plan, plan_len, body, body_len, responses, responses_len);
 
 # --- crypto (64-79) ---
 64 hash(u8 algo, buf data, out digest) -> i32            : result = svcHash(self, (int)algo, data, data_len, digest, digest_len);
@@ -102,6 +103,8 @@
 100 book_progress(buf path) -> i32 : result = svcProgress(self, path, path_len);
 101 open_home(u8 dest) -> i32   : return self.requestLaunchHome((int)dest);
 103 wifi_connect() -> i32 : return self.beginWifi();
+# Explicit foreground connection; may open the native Wi-Fi picker.
+112 wifi_connect_interactive() -> i32 : return self.beginWifi(true);
 105 book_cover(buf path, u16 height, out pixels) -> i32 : result = svcBookCover(self, path, path_len, height, pixels, pixels_len);
 107 timer_set(u32 interval_ms) -> i32 : result = self.setTimerInterval(interval_ms);
 106 qr_bitmap(buf link, out pixels) -> i32 : result = self.services() ? self.services()->qrBitmap(reinterpret_cast<const char*>(link), link_len, pixels, pixels_len) : DSN_ERR_UNAVAILABLE;

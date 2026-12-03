@@ -1,4 +1,5 @@
 #include "DesktopServices.h"
+#include "../freeink/DessenNetBatch.h"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -201,7 +202,8 @@ int DesktopServices::clock(uint8_t* out) {
 }
 bool DesktopServices::randomBytes(uint8_t* out, uint32_t n) { return RAND_bytes(out, static_cast<int>(n)) == 1; }
 int DesktopServices::deviceId(char* out, uint32_t cap) {
-  static const char* kId = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+  const char* kId = getenv("DESSEN_TEST_DEVICE_ID");
+  if (!kId) kId = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
   const size_t n = strlen(kId);
   if (n + 1 > cap) return DSN_ERR_TOO_BIG;
   memcpy(out, kId, n + 1);
@@ -530,6 +532,12 @@ int DesktopServices::accel(uint8_t* out) {
 
 // ---- async (synchronous on desktop) ----
 int DesktopServices::wifiConnectStart() { return 0; }  // desktop is always online
+int DesktopServices::wifiConnectInteractiveStart() {
+  if (getenv("DESSEN_TEST_WIFI_CANCEL")) return DSN_ERR_IO;
+  if (getenv("DESSEN_TEST_WIFI_LEGACY")) return DSN_ERR_UNAVAILABLE;
+  if (getenv("DESSEN_TEST_WIFI_PICKER")) puts("native-wifi-picker");
+  return 0;
+}
 
 int DesktopServices::netStart(const char* head, const uint8_t*, uint32_t, uint8_t* resp, uint32_t cap) {
   // Fixture: first line "METHOD url"; map to <netRoot>/<host><path> + .status.
@@ -560,6 +568,31 @@ int DesktopServices::netStart(const char* head, const uint8_t*, uint32_t, uint8_
   resp[2] = 0;
   resp[3] = 0;
   return give(body.data(), body.size(), resp + 4, cap - 4);
+}
+
+int DesktopServices::netBatchStart(const uint8_t* plan, uint32_t planLen, const uint8_t* body, uint32_t bodyLen,
+                                   uint8_t* responses, uint32_t responseCap) {
+  if (!planLen && !bodyLen && !responseCap) return 1;
+  dessen::netbatch::Plan batch;
+  if (!batch.parse(plan, planLen, bodyLen, responseCap) || (bodyLen && !body)) return DSN_ERR_INVALID;
+  // Desktop uses fixture transport; copy inputs before any aliased output.
+  std::vector<uint8_t> planCopy(plan, plan + planLen), bodyCopy;
+  if (bodyLen) bodyCopy.assign(body, body + bodyLen);
+  if (!batch.parse(planCopy.data(), planLen, bodyLen, responseCap)) return DSN_ERR_INVALID;
+  for (uint32_t i = 0; i < batch.count; ++i) {
+    const auto head = batch.entries[i].head;
+    const auto first = head.substr(0, head.find('\n'));
+    const auto space = first.find(' ');
+    if (space == std::string_view::npos) return DSN_ERR_INVALID;
+    const auto method = first.substr(0, space), url = first.substr(space + 1);
+    if ((method != "GET" && method != "POST" && method != "PUT" && method != "DELETE") ||
+        (url.substr(0, 8) != "https://" && url.substr(0, 7) != "http://")) return DSN_ERR_INVALID;
+  }
+  return dessen::netbatch::execute(batch, responses, [&](const auto& entry, uint8_t* out) {
+    const std::string head(entry.head);
+    return netStart(head.c_str(), entry.bodySize ? bodyCopy.data() + entry.bodyOffset : nullptr,
+                    entry.bodySize, out, entry.responseCap);
+  }, [] { return false; });
 }
 
 int DesktopServices::fetchStart(const char* url, const char* dest) {

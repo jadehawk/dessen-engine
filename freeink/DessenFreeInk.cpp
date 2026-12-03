@@ -523,6 +523,15 @@ int FreeInkHost::beginNet(const uint8_t* head, uint32_t headLen, const uint8_t* 
   return 0;
 }
 
+int FreeInkHost::beginNetBatch(const uint8_t* plan, uint32_t planLen, const uint8_t* body, uint32_t bodyLen,
+                               uint8_t* responses, uint32_t responseCap) {
+  if (!services_) { vm_.x[10] = u(DSN_ERR_UNAVAILABLE); return 0; }
+  const int code = services_->netBatchStart(plan, planLen, body, bodyLen, responses, responseCap);
+  if (code == kPending) return kBusy;
+  vm_.x[10] = u(code);
+  return 0;
+}
+
 int FreeInkHost::beginFetch(const uint8_t* url, uint32_t urlLen, const uint8_t* dest, uint32_t destLen) {
   if (!services_) { vm_.x[10] = u(DSN_ERR_UNAVAILABLE); return 0; }
   char ubuf[1025], dbuf[kPathMax + 1];
@@ -553,9 +562,9 @@ int FreeInkHost::beginReadingStats(const uint8_t* book, uint32_t bookLen, uint32
   return 0;
 }
 
-int FreeInkHost::beginWifi() {
+int FreeInkHost::beginWifi(bool interactive) {
   if (!services_) { vm_.x[10] = u(DSN_ERR_UNAVAILABLE); return 0; }
-  const int code = services_->wifiConnectStart();
+  const int code = interactive ? services_->wifiConnectInteractiveStart() : services_->wifiConnectStart();
   if (code == kPending) return kBusy;
   vm_.x[10] = u(code);
   return 0;
