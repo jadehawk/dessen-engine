@@ -51,10 +51,10 @@ uint32_t eventOf(const InputSnapshot& in, View view, FreeInkHost::Swipe swipe) {
   }
   if (in.swipeLeft) return DSN_EV_SWIPE_LEFT;
   if (in.swipeRight) return DSN_EV_SWIPE_RIGHT;
-  if (in.focusPrev) return DSN_EV_PREV | DSN_EV_SIDE_BUTTON;
-  if (in.focusNext) return DSN_EV_NEXT | DSN_EV_SIDE_BUTTON;
-  if (in.prev) return DSN_EV_PREV;
-  if (in.next) return DSN_EV_NEXT;
+  if (in.focusPrev) return DSN_EV_PREV;
+  if (in.focusNext) return DSN_EV_NEXT;
+  if (in.prev) return DSN_EV_PREV | DSN_EV_SIDEWAYS;
+  if (in.next) return DSN_EV_NEXT | DSN_EV_SIDEWAYS;
   if (in.touchReleased) {  // a tap, or a press-and-hold, both with coordinates
     const int32_t x = in.touchX - view.originX, y = in.touchY - view.originY;
     if (in.touchX < 0 || in.touchY < 0 || x < 0 || y < 0 || x >= view.width || y >= view.height) return 0;

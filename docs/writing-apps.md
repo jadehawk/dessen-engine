@@ -112,10 +112,10 @@ and a buttons-only one:
 
 - `CONFIRM` / `BACK` — the confirm/back keys (activate / go back).
 - `PREV` / `NEXT` — the up/down keys (and focus-prev/next). Use them to **move a
-  selection**, not to page. The configured side page-turn keys set
-  `DSN_EV_SIDE_BUTTON` (bit 8), while preserving the same low-eight-bit event
-  type. Use this bit if front keys should control a widget and side keys should
-  still turn pages. Older apps that inspect only `DSN_EV_TYPE` work unchanged.
+  selection**. Left/Right set `DSN_EV_SIDEWAYS` (bit 8), following the upstream
+  convention; configured side page-turn keys stay unmarked. Apps can use the
+  flag for a second axis while preserving the same low-eight-bit event type.
+  Offer an explicit browse mode when the host combines both key pairs.
 - `TAP` / `LONG_PRESS` — a touch and a press-and-hold; both carry `x, y`
   (`DSN_EV_X/Y(e)`).
 - `SWIPE_UP` / `SWIPE_DOWN` / `SWIPE_LEFT` / `SWIPE_RIGHT` — the four touch

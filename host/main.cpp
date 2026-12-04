@@ -97,6 +97,7 @@ class HistoryFixtureServices : public dessen::DesktopServices {
     if (planLen) printf("network-batch begin\n");
     const int result = DesktopServices::netBatchStart(plan, planLen, body, bodyLen, responses, responseCap);
     if (planLen) printf("network-batch end\n");
+    if (planLen && result > 8 && getenv("DESSEN_TEST_TRUNCATED_BATCH")) return result - 1;
     return result;
   }
   int netStart(const char* head, const uint8_t* body, uint32_t n, uint8_t* resp, uint32_t cap) override {

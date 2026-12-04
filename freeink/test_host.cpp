@@ -487,8 +487,8 @@ int main(int argc, char** argv) {
   assert(target.fixedFontsSeen == 0xf && shows("text 0,166 Fixed 12") && shows("text 0,186 Fixed 14") &&
          shows("text 0,206 Fixed 16") && shows("text 0,226 Fixed 18"));
 
-  // Front and side navigation share the legacy PREV/NEXT type, but side
-  // page keys carry a source bit so newer apps can distinguish both groups.
+  // Front Left/Right carries the upstream sideways flag; side page keys
+  // retain the unmarked PREV/NEXT events.
   for (const auto& marker : {std::pair{true, DSN_EV_PREV}, std::pair{false, DSN_EV_NEXT}}) {
     assert(host.load(mem, readApp(argv[1]), sizeof mem));
     while (host.step(target, screen, none) == dessen::State::Running) {}
@@ -498,7 +498,7 @@ int main(int argc, char** argv) {
     assert(host.step(target, screen, side) == dessen::State::Exited);
     const uint32_t event = static_cast<uint32_t>(host.exitCode());
     assert((event & 0xffu) == static_cast<uint32_t>(marker.second));
-    assert((event & DSN_EV_SIDE_BUTTON) != 0);
+    assert((event & DSN_EV_SIDEWAYS) == 0);
 
     assert(host.load(mem, readApp(argv[1]), sizeof mem));
     while (host.step(target, screen, none) == dessen::State::Running) {}
@@ -506,7 +506,7 @@ int main(int argc, char** argv) {
     front.prev = marker.first;
     front.next = !marker.first;
     assert(host.step(target, screen, front) == dessen::State::Exited);
-    assert(host.exitCode() == marker.second);
+    assert(static_cast<uint32_t>(host.exitCode()) == (static_cast<uint32_t>(marker.second) | DSN_EV_SIDEWAYS));
   }
 
   // Safe area: with bezel insets the app's (0,0) moves inside them, clear
